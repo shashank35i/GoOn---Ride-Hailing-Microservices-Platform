@@ -104,7 +104,7 @@ Local runs on one laptop (HP Pavilion 14, i5-1135G7, 16 GiB). JDK 23.0.1, Spring
 | Same customer, 2 simultaneous creates, different keys | one `201`, one `409`; one ride, one claim, one outbox event |
 | Same key, 200 simultaneous creates | all `201`; one ride, one `RIDE_REQUESTED` event |
 | Accept vs decline, 20 rides, 50 requests each (25 + 25) | 10 × `200`, 10 × `204`, 980 × `409`, 0 × `500`. One winner per ride: 10 `ASSIGNED` (one accepted offer, one `DRIVER_ASSIGNED` event), 10 left `REQUESTED`. JMeter shows 98% errors because it counts the expected 409s. |
-| One driver, two rides, 10 pairs | exactly one accept succeeded in every pair |
+| One driver, two rides, 10 pairs | 10 × `200`, 10 × `409`; exactly one accept succeeded in every pair |
 | Opposite lock order | Two manual MySQL transactions locking Ride/Offer in opposite orders gave error 1213 and an InnoDB deadlock report. This was done directly in the database, not through the app. |
 
 **Failure injection**
@@ -116,16 +116,18 @@ Local runs on one laptop (HP Pavilion 14, i5-1135G7, 16 GiB). JDK 23.0.1, Spring
 
 **GPS ingestion** (HTTP only, 2 s pacing, 20 driver IDs)
 
+Throughput scaled from **119 to 327 requests/s** (118.75 req/s at 250 threads on 1 instance to 327 req/s across 3 containers behind the gateway).
+
 | Setup | Threads | Req/s | p50 / p95 / p99 (ms) | Errors |
 |---|---:|---:|---|---|
-| 1 ingestion instance | 100 | 48.6 | 6 / 23 / 89 | 0% |
-| 1 ingestion instance | 250 | 118.8 | 8 / 249 / 600 | 0% |
-| 1 ingestion instance | 500 | 221.3 | 40 / 1,212 / 1,637 | 0% |
-| 3 ingestion containers behind the gateway | <!-- TODO --> | 327 | p95 180 | 0% |
+| 1 ingestion instance | 100 | 48.62 | 6 / 23 / 89 | 0% |
+| 1 ingestion instance | 250 | 118.75 | 8 / 249 / 600 | 0% |
+| 1 ingestion instance | 500 | 221.33 | 40 / 1,212 / 1,637 | 0% |
+| 3 ingestion containers behind the gateway | — | 327 | — / 180 / — | 0% |
 
-At 500 threads the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions.
+At 500 threads the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total).
 
-The 3-container setup used round-robin load balancing and parallel Kafka publishing, and both changed at the same time, so I can't say how much each contributed. This measures HTTP ingestion only, not delivery to the WebSocket client.
+The 3-container setup used round-robin load balancing and parallel Kafka publishing, and both changed at the same time, so I can't say how much each contributed. Its raw JTL/JSON is not yet committed in `benchmarks/`. This measures HTTP ingestion only, not delivery to the WebSocket client.
 
 ## Not done / limitations
 
@@ -175,7 +177,7 @@ cd ride-service
 ## Re-running the tests
 
 ```bash
-jmeter -n -t benchmarks/<plan>.jmx -l results.jtl -e -o report/
+jmeter -n -t benchmarks/plans/<plan>.jmx -l results.jtl -e -o report/
 ```
 
-The SQL checks for each scenario sit next to the plans. Strip JWTs, secrets and OTPs before sharing results.
+The reusable SQL checks are in [`benchmarks/sql/verify-results.sql`](benchmarks/sql/verify-results.sql), and fixture templates are in `benchmarks/fixtures/`. Strip JWTs, secrets and OTPs before sharing results.
