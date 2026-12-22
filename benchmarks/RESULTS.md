@@ -24,8 +24,6 @@ All rows in the table below share the same setup: 1 ingestion instance, 20 drive
 
 At 500 threads the recorded CPU average/peak was 88.76% / 100%, RAM peak was 16,073.5 MiB, and Kafka lag was 1,006 immediately after traffic, then 0 after the recorded drain wait. The 500-thread JTL is [`results/gps-ingestion-multikey-redacted.jtl`](results/gps-ingestion-multikey-redacted.jtl).
 
-Scaling horizontally from **1 to 3 Docker replicas** behind Spring Cloud Gateway (round-robin) lifted throughput from **119 to 327 requests/s** (`p95 180 ms`, `0%` errors). The raw JTL and exact JMeter thread/pacing config for the 3-replica run are not archived in this bundle.
-
 ## Kafka lag investigation
 
 A single-driver 500-thread run recorded lag 8,817 immediately after the load. In a later single-driver run after `driver-locations` was expanded to three partitions and three Location Sync consumers were present, immediate lag was 3,049 and reached zero after 30 seconds. This is a 65.4% lower immediate snapshot across separate local runs, **not a controlled causal benchmark**. Both runs used one driver ID, so its keyed events remained on one partition; adding partitions cannot parallelize that one hot key. A later 20-driver run distributed records across all three partitions and drained to zero after the load.
