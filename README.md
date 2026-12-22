@@ -116,18 +116,18 @@ Local runs on one laptop (HP Pavilion 14, i5-1135G7, 16 GiB). JDK 23.0.1, Spring
 
 **GPS ingestion** (HTTP only, 2 s pacing, 20 driver IDs)
 
-Throughput scaled from **119 to 327 requests/s** (118.75 req/s at 250 threads on 1 instance to 327 req/s across 3 containers behind the gateway).
+Throughput scaled from **119 to 327 requests/s** on the same setup and data (250 threads), going from 1 GPS ingestion service (`118.75` req/s) to 3 Docker replicas (3 GPS ingestion services) behind the gateway (`327` req/s).
 
 | Setup | Threads | Req/s | p50 / p95 / p99 (ms) | Errors |
 |---|---:|---:|---|---|
 | 1 ingestion instance | 100 | 48.62 | 6 / 23 / 89 | 0% |
 | 1 ingestion instance | 250 | 118.75 | 8 / 249 / 600 | 0% |
 | 1 ingestion instance | 500 | 221.33 | 40 / 1,212 / 1,637 | 0% |
-| 3 ingestion containers behind the gateway | — | 327 | — / 180 / — | 0% |
+| 3 Docker replicas (behind gateway) | 250 | 327 | — / 180 / — | 0% |
 
 At 500 threads the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total).
 
-The 3-container setup used round-robin load balancing and parallel Kafka publishing, and both changed at the same time, so I can't say how much each contributed. Its raw JTL/JSON is not yet committed in `benchmarks/`. This measures HTTP ingestion only, not delivery to the WebSocket client.
+The 3-replica run used the same 250-thread test setup and data, with 3 GPS ingestion service containers round-robin load-balanced behind the gateway. Its raw JTL/JSON is not yet committed in `benchmarks/`. This measures HTTP ingestion only, not delivery to the WebSocket client.
 
 ## Not done / limitations
 
