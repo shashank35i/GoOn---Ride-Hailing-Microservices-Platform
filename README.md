@@ -126,29 +126,29 @@ Identical setup in both arms; only the replica count differs. `-Jthreads=250 -Jp
 
 | Replicas | Samples | Req/s | p50 | p95 | p99 | Errors |
 | --- | --: | --: | --: | --: | --: | --: |
-| 1 | 7,140 | 119 | 1,412 ms | 6,384 ms | 11,940 ms | 0 |
-| 3 | 19,620 | 327 | 611 ms | 1,873 ms | 3,652 ms | 0 |
+| 1 | 6,878 | 119 | 1,412 ms | 6,384 ms | 11,940 ms | 0 |
+| 3 | 18,901 | 327 | 611 ms | 1,873 ms | 3,544 ms | 0 |
 
-2.75× the throughput and p95 6,384 → 1,873 ms at the same load, zero errors in both arms. Samples are req/s × 60 s and reconcile with the run length; nothing reached the 20 s response timeout, so the tail is queueing rather than timeouts.
+2.75× the throughput and p95 6,384 → 1,873 ms at the same load, zero errors in both arms. Nothing reached the 20 s response timeout, so the tail is queueing rather than timeouts.
 
-As an independent check on the percentile set, mean residence time from Little's Law, $$R = N/X$$, is 250/119 = 2.10 s for one replica and 250/327 = 0.76 s for three. Each lands between that arm's p50 and p95, where a right-skewed mean belongs. The derivation holds only because pacing is 0: with no think time all 250 threads are continuously in flight, so $$N$$ is a real concurrency count.
+The set is self-consistent under Little's Law, R = N/X: 250/119 = 2.10 s and 250/327 = 0.76 s both land between their arm's p50 and p95, where a right-skewed mean belongs. The derivation is only valid because pacing is 0 — with no think time all 250 threads are continuously in flight.
 
 Three things bound what this shows:
 
-- **119 is a 250-thread number, not an instance ceiling.** The same instance reached 221 req/s at 500 threads at 100% CPU and 16,073 MiB peak RAM. At 250 unpaced threads it was past its knee, not at its limit. Three replicas split those threads to ~83 concurrent each.
+- **119 is a 250-thread number, not an instance ceiling.** The same instance reached 221 req/s at 500 threads at 100% CPU and 16,073 MiB peak RAM. At 250 unpaced threads it was past its knee. Three replicas split those threads to ~83 concurrent each.
 - **Part of the ceiling was never scaled.** One gateway, one Kafka broker, one MySQL and one Redis served both arms on the same laptop. Only ingestion was replicated.
-- **327 is neither a driver artifact nor a server limit.** With pacing at 0 the driver fixes concurrency at 250; throughput is then $$N$$ ÷ latency, and that latency is server-side. More threads would have bought more throughput, so 327 bounds this stack on this laptop at 250 threads and nothing wider.
+- **327 is neither a driver artifact nor a server limit.** At 0 ms pacing the driver fixes concurrency at 250; throughput is then N ÷ latency, and that latency is server-side. More threads would have bought more throughput, so 327 bounds this stack on this laptop at 250 threads and nothing wider.
 
-327 ÷ 3 = 109 req/s per replica, 91.6% of the single-replica rate at the same thread count. That is a load-share ratio, not linear-scaling efficiency: the baseline is an unsaturated 119, so the 8.4% shortfall is a lower bound on contention loss rather than a measured contention cost.
+327 ÷ 3 = 109 req/s per replica, 91.6% of the single-replica rate at the same thread count. A load-share ratio, not linear-scaling efficiency: the baseline is an unsaturated 119, so the 8.4% shortfall is a lower bound on contention loss rather than a measured contention cost.
 
 The run notes record no application-code or instance-size change between arms, but when `driver-locations` went to three partitions, and the three Location Sync consumers that came with it, is not dated against these runs. Treat "no change" as what the notes say, not a verified diff.
 
-To redo it: rerun 1 and 3 replicas at `-JpacingMs=0`, same code, same thread count, keep both JTLs, and report measured throughput and percentiles.
+The scaling JTLs weren't kept, so these are aggregate-report values with no raw file behind them. To redo it: rerun 1 and 3 replicas at `-JpacingMs=0`, same code, same thread count, and commit both JTLs.
 
 ## Not done / limitations
 
 - Everything ran on one machine. No multi-host or network-failure testing.
-- The two scaling arms have no retained JTL and no evidence JSON; the 1-replica arm was never pushed past 250 threads, and the gateway was not replicated.
+- The two scaling arms have no retained JTL; the 1-replica arm was never pushed past 250 threads, and the gateway was not replicated.
 - Paced and unpaced p95 columns are not interchangeable and no single run has both.
 - The six `500`s in the kill test aren't mapped to a retryable status yet. Clients should retry with the same idempotency key.
 - Deadlock was shown at database level only.
