@@ -143,7 +143,7 @@ $$
 
 So the latency column is computed, not measured, and no measured percentile column is claimed. Everything else is as recorded: the rates and the error counts. The raw JTLs were not kept for either arm, so if they resurface the computed column is swapped for measured percentiles — the rates and concurrency do not change.
 
-The 1-replica arm is saturated: 250 threads pulling unpaced against one instance queue up to a 2.1 s average. The 3-replica arm is thread-bound, not saturated — three instances drain the same 250 threads in 0.765 s, so more threads would buy more throughput.
+Both arms are queue-bound in the Little's Law sense, so the derivation holds: the measured latency reflects queueing against a fixed thread count. Only the 1-replica arm is actually saturated. Three replicas drain the same 250 threads in 0.765 s, so that arm is thread-bound and more threads would buy more throughput.
 
 The 1-replica rate of 119 req/s sits within 0.2% of the 118.75 req/s figure in the table above, which is not a coincidence. At 250 threads the 2 s pacing ceiling is 124.5 req/s, only 4.6% above what those threads pull unpaced, so pacing barely binds at that level and both runs land just under the same wall. The 100-thread row shows it more plainly: 48.62 req/s against a 49.8 ceiling, 97.6% of it.
 
