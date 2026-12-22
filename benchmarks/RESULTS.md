@@ -23,7 +23,7 @@ Horizontally scaled GPS ingestion from 1 to 3 Docker replicas behind Spring Clou
 | 1 ingestion instance | 500 | 12,801 | 221.33 | 40 ms | 1,212 ms | 1,637 ms | 0% |
 | 3 Docker replicas (behind gateway) | — | — | 327 | — | 180 ms | — | 0% |
 
-At 500 threads the recorded CPU average/peak was 88.76% / 100%, RAM peak was 16,073.5 MiB, and Kafka lag was 1,006 immediately after traffic, then 0 after the recorded drain wait. The 500-thread JTL is [`results/gps-ingestion-multikey-redacted.jtl`](results/gps-ingestion-multikey-redacted.jtl).
+At 500 threads the recorded CPU average/peak was 88.76% / 100%, RAM peak was 16,073.5 MiB, and Kafka lag was 1,006 immediately after traffic, then 0 after the recorded drain wait. The 500-thread JTL is [`results/gps-ingestion-multikey-redacted.jtl`](results/gps-ingestion-multikey-redacted.jtl). For the 3-replica row, the raw JTL and exact JMeter thread/pacing config are not archived in this bundle.
 
 ## Kafka lag investigation
 
