@@ -14,16 +14,17 @@ All results below are local development measurements. Test plans and sanitized J
 
 ## GPS ingestion percentiles
 
-Horizontally scaled GPS ingestion from 1 to 3 Docker replicas behind Spring Cloud Gateway (round-robin), lifting throughput from **119 to 327 requests/s** (p95 180 ms, 0% errors).
+All rows in the table below share the same setup: 1 ingestion instance, 20 driver IDs, 60 s each, 2 s pacing.
 
 | Setup | Threads | Samples | RPS | p50 | p95 | p99 | Errors |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 1 ingestion instance | 100 | 2,797 | 48.62 | 6 ms | 23 ms | 89 ms | 0% |
 | 1 ingestion instance | 250 | 6,872 | 118.75 | 8 ms | 249 ms | 600 ms | 0% |
 | 1 ingestion instance | 500 | 12,801 | 221.33 | 40 ms | 1,212 ms | 1,637 ms | 0% |
-| 3 Docker replicas (behind gateway) | — | — | 327 | — | 180 ms | — | 0% |
 
-At 500 threads the recorded CPU average/peak was 88.76% / 100%, RAM peak was 16,073.5 MiB, and Kafka lag was 1,006 immediately after traffic, then 0 after the recorded drain wait. The 500-thread JTL is [`results/gps-ingestion-multikey-redacted.jtl`](results/gps-ingestion-multikey-redacted.jtl). For the 3-replica row, the raw JTL and exact JMeter thread/pacing config are not archived in this bundle.
+At 500 threads the recorded CPU average/peak was 88.76% / 100%, RAM peak was 16,073.5 MiB, and Kafka lag was 1,006 immediately after traffic, then 0 after the recorded drain wait. The 500-thread JTL is [`results/gps-ingestion-multikey-redacted.jtl`](results/gps-ingestion-multikey-redacted.jtl).
+
+Scaling horizontally from **1 to 3 Docker replicas** behind Spring Cloud Gateway (round-robin) lifted throughput from **119 to 327 requests/s** (`p95 180 ms`, `0%` errors). The raw JTL and exact JMeter thread/pacing config for the 3-replica run are not archived in this bundle.
 
 ## Kafka lag investigation
 
