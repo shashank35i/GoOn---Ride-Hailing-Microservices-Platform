@@ -116,7 +116,7 @@ Local runs on one laptop (HP Pavilion 14, i5-1135G7, 16 GiB). JDK 23.0.1, Spring
 | 1 ingestion instance | 250 | 118.75 | 8 / 249 / 600 | 0% |
 | 1 ingestion instance | 500 | 221.33 | 40 / 1,212 / 1,637 | 0% |
 
-At 500 threads the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total). RAM peak was 16,073 MiB on a 16 GiB host.
+At 500 threads throughput reached **4.55×** the 100-thread rate (`48.62 → 221.33 req/s`, 22,470 total HTTP 202s, 0% errors) and the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total). RAM peak was 16,073 MiB on a 16 GiB host.
 
 - These rows are paced; no unpaced multi-replica comparison has retained JTLs.
 
