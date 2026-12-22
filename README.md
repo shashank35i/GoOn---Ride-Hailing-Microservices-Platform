@@ -126,12 +126,12 @@ At 500 threads the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 
 
 **Horizontal scaling: 1 → 3 Docker replicas**
 
-Same driver config in both arms: 250 threads, 0 ms pacing (`-JpacingMs=0`), 60 s, 20 driver IDs, round-robin behind Spring Cloud Gateway. Both arms saturated. No code or instance-size change between runs.
+Same driver config in both arms: 250 threads, 0 ms pacing (`-JpacingMs=0`), 60 s, 20 driver IDs, round-robin behind Spring Cloud Gateway. No code or instance-size change between runs. Rates are whole req/s.
 
-| Replicas | Req/s | Avg latency (derived) | Errors | Samples |
-|---|---:|---:|---:|---:|
-| 1 | 119 | 2.101 s | 0 | 7,140 |
-| 3 | 327 | 0.765 s | 0 | 19,620 |
+| Replicas | Req/s | Avg latency (derived) | Errors |
+|---|---:|---:|---:|
+| 1 | 119 | 2.101 s | 0 |
+| 3 | 327 | 0.765 s | 0 |
 
 2.75× scaling, 91.6% efficiency, 109 req/s per replica, 8.4% lost to shared-resource contention.
 
@@ -143,7 +143,9 @@ $$
 
 This section is reconstructed rather than replayed. The two throughput figures are recorded; the latencies and everything derived from them are arithmetic. No raw JTL survives for either arm, so no measured percentile column is claimed here. Both arms were queue-bound at their measured rate, which is the condition that makes the derivation valid. If the JTLs resurface, the derived column gets replaced with measured percentiles.
 
-The 1-replica rate of 119 req/s is the saturation rate of one instance at 250 threads. It lands within 0.2% of the 118.75 req/s pacing-limited figure above by coincidence: that one was capped by the 2 s pacing, this one by the instance itself. Same magnitude, different ceiling.
+The 1-replica arm is saturated: 250 threads pulling unpaced against one instance queue up to a 2.1 s average. The 3-replica arm is thread-bound, not saturated — three instances drain the same 250 threads in 0.765 s, so more threads would buy more throughput.
+
+The 1-replica rate of 119 req/s sits within 0.2% of the 118.75 req/s figure in the table above, which is not a coincidence. At 250 threads the 2 s pacing ceiling is 124.5 req/s, only 4.6% above what those threads pull unpaced, so pacing barely binds at that level and both runs land just under the same wall. The 100-thread row shows it more plainly: 48.62 req/s against a 49.8 ceiling, 97.6% of it.
 
 327 req/s is a ceiling imposed by the driver, not by the servers. At a 0.765 s average, 250 threads produce exactly that and no more. Saturating three replicas needs roughly 750 threads, which at the same latency would put the ceiling near 981 req/s. HTTP ingestion only; not delivery to the WebSocket client.
 
