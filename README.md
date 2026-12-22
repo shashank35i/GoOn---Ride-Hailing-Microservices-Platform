@@ -120,22 +120,17 @@ At 500 threads throughput reached **4.55×** the 100-thread rate (`48.62 → 221
 
 - These rows are paced; no unpaced multi-replica comparison has retained JTLs.
 
-### Horizontal scaling: 1 → 3 Docker replicas
+### Horizontal scaling: 3 Docker replicas (run-note)
 
-Recorded from an earlier local comparison (250 threads, 60 s, 20 driver IDs, round-robin behind one Spring Cloud Gateway instance, `0` errors in both arms):
-
-| Replicas | Req/s | Scaling | Errors |
-| --- | --: | --: | --: |
-| 1 | 119 | 1.00× | 0 |
-| 3 | 327 | 2.75× | 0 |
+An earlier local run placed 3 Docker replicas of Location Ingestion behind one Spring Cloud Gateway instance (round-robin) at 250 threads, 60 s, 20 driver IDs, recording **327 req/s with 0 errors**.
 
 Caveats:
 
-- **No retained JTLs:** raw JTL files and measured latency percentiles were not kept for either arm, so no p95/p99 comparison is claimed here.
-- **Not a single-instance ceiling:** the 1-replica `119 req/s` baseline matches the paced 250-thread run above (`118.75 req/s`) and is below the `221.33 req/s` one instance reached at 500 threads.
+- **No speedup ratio claimed:** an earlier note listed `119 req/s` for 1 replica, which matches the 2 s-paced 250-thread run (`250 ÷ 2 s ≈ 125 req/s` client cap) and sits below the `221.33 req/s` one instance reached at 500 threads. Because that baseline is client-capped rather than server-limited, comparing `119` to `327` does not measure replica speedup.
+- **No retained JTLs:** raw JTL files and measured latency percentiles were not kept for the 3-replica run, so no p95/p99 comparison is claimed.
 - **Single-host stack:** only ingestion was replicated; gateway, Kafka, MySQL, and Redis stayed single-instance on the same laptop.
 
-To make this fully auditable: rerun both arms at matching `-JpacingMs` and thread count, push 1 replica to saturation, and commit both JTLs under `benchmarks/results/`.
+To publish a verified speedup ratio: rerun 1 and 3 replicas with `-JpacingMs=0`, matching thread counts pushed to saturation, and commit both JTLs under `benchmarks/results/`.
 
 ## Not done / limitations
 
