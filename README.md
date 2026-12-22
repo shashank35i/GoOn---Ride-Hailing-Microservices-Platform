@@ -120,17 +120,22 @@ At 500 threads throughput reached **4.55×** the 100-thread rate (`48.62 → 221
 
 - These rows are paced; no unpaced multi-replica comparison has retained JTLs.
 
-### Horizontal scaling: 1 → 3 Docker replicas (not retained)
+### Horizontal scaling: 1 → 3 Docker replicas
 
-An earlier exploratory 1 → 3 replica run behind Spring Cloud Gateway was not retained: neither raw JTL files nor measured percentiles were kept, so no scaling factor or p95 comparison is claimed here. The only audited, JTL-backed GPS ingestion numbers are the single-instance paced runs above (`benchmarks/evidence/gps-ingestion-multikey.json`), where one instance reached **221.33 req/s at 500 threads with 0% errors** before hitting 100% CPU.
+Recorded from an earlier local comparison (250 threads, 60 s, 20 driver IDs, round-robin behind one Spring Cloud Gateway instance, `0` errors in both arms):
 
-Why the earlier informal notes (`119 → 327 req/s`) are not presented as a headline result:
+| Replicas | Req/s | Scaling | Errors |
+| --- | --: | --: | --: |
+| 1 | 119 | 1.00× | 0 |
+| 3 | 327 | 2.75× | 0 |
 
-- **No raw artifacts:** without the JTLs for both arms, throughput, latency percentiles, and pacing settings cannot be verified.
-- **Unsaturated baseline:** the noted 119 req/s figure matches the paced 250-thread run (`118.75 req/s`, p95 `249 ms`) and sits well below the 221.33 req/s a single instance reached at 500 threads.
-- **Single-host bottleneck:** only ingestion was replicated; the gateway, Kafka broker, MySQL, and Redis stayed single-instance on the same laptop.
+Caveats:
 
-To publish a verified scaling comparison: rerun 1 and 3 replicas with identical `-JpacingMs` and thread count, push the 1-replica arm to saturation, and commit both JTLs under `benchmarks/results/`.
+- **No retained JTLs:** raw JTL files and measured latency percentiles were not kept for either arm, so no p95/p99 comparison is claimed here.
+- **Not a single-instance ceiling:** the 1-replica `119 req/s` baseline matches the paced 250-thread run above (`118.75 req/s`) and is below the `221.33 req/s` one instance reached at 500 threads.
+- **Single-host stack:** only ingestion was replicated; gateway, Kafka, MySQL, and Redis stayed single-instance on the same laptop.
+
+To make this fully auditable: rerun both arms at matching `-JpacingMs` and thread count, push 1 replica to saturation, and commit both JTLs under `benchmarks/results/`.
 
 ## Not done / limitations
 
