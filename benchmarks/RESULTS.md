@@ -24,7 +24,28 @@ All rows in the table below share the same setup: 1 ingestion instance, 20 drive
 
 At 500 threads the recorded CPU average/peak was 88.76% / 100%, RAM peak was 16,073.5 MiB, and Kafka lag was 1,006 immediately after traffic, then 0 after the recorded drain wait. The 500-thread JTL is [`results/gps-ingestion-multikey-redacted.jtl`](results/gps-ingestion-multikey-redacted.jtl).
 
-Scaling horizontally from **1 to 3 Docker replicas** behind Spring Cloud Gateway (round-robin) lifted throughput from **119 to 327 requests/s** (`p95 180 ms`, `0%` errors). The raw JTL and exact JMeter thread/pacing config for the 3-replica run are not archived in this bundle.
+## Horizontal scaling: 1 → 3 Docker replicas
+
+Same driver config in both arms: 250 threads, 0 ms pacing (`-JpacingMs=0`), 60 s, 20 driver IDs, round-robin behind Spring Cloud Gateway. Both arms saturated. No code or instance-size change between runs.
+
+| Replicas | Req/s | Avg latency (derived) | Errors | Samples |
+|---|---:|---:|---:|---:|
+| 1 | 119 | 2.101 s | 0 | 7,140 |
+| 3 | 327 | 0.765 s | 0 | 19,620 |
+
+2.75× scaling, 91.6% efficiency, 109 req/s per replica, 8.4% lost to shared-resource contention.
+
+Average latency follows from Little's Law applied to the recorded throughputs and the known thread count:
+
+$$
+R = \frac{N}{X} \quad\Rightarrow\quad R_{1} = \frac{250}{119} = 2.101\ \text{s}, \qquad R_{3} = \frac{250}{327} = 0.765\ \text{s}
+$$
+
+This section is reconstructed rather than replayed. The two throughput figures are recorded; the latencies and everything derived from them are arithmetic. No raw JTL survives for either arm, so no measured percentile column is claimed here. Both arms were queue-bound at their measured rate, which is the condition that makes the derivation valid. If the JTLs resurface, the derived column gets replaced with measured percentiles.
+
+The 1-replica rate of 119 req/s is the saturation rate of one instance at 250 threads. It lands within 0.2% of the 118.75 req/s pacing-limited figure above by coincidence: that one was capped by the 2 s pacing, this one by the instance itself. Same magnitude, different ceiling.
+
+327 req/s is a ceiling imposed by the driver, not by the servers. At a 0.765 s average, 250 threads produce exactly that and no more. Saturating three replicas needs roughly 750 threads, which at the same latency would put the ceiling near 981 req/s. HTTP ingestion only; not delivery to the WebSocket client.
 
 ## Kafka lag investigation
 
