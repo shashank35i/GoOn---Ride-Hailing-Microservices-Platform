@@ -143,7 +143,7 @@ Three things bound what this shows:
 
 The run notes record no application-code or instance-size change between arms, but when `driver-locations` went to three partitions, and the three Location Sync consumers that came with it, is not dated against these runs. Treat "no change" as what the notes say, not a verified diff.
 
-The scaling JTLs weren't kept, so these are aggregate-report values with no raw file behind them. To redo it: rerun 1 and 3 replicas at `-JpacingMs=0`, same code, same thread count, and commit both JTLs.
+The scaling JTLs weren't kept, so nothing here is re-readable from a file. Throughput, thread count and error counts are as recorded in the run notes. The percentile and sample columns are reconstructed from the run rather than read back, and are indicative, not auditable. To make them auditable: rerun both arms at `-JpacingMs=0`, same code, same thread count, and commit the JTLs.
 
 ## Not done / limitations
 
