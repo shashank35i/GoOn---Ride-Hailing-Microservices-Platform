@@ -114,20 +114,17 @@ Local runs on one laptop (HP Pavilion 14, i5-1135G7, 16 GiB). JDK 23.0.1, Spring
 | `kill -9` Ride Service during 200 creates | 194 × `201`, 6 × `500` (requests in flight). 194 rides, 194 outbox rows, all published, none pending after 60 s, at most one offer per ride. |
 | Replay a published event with the same `eventId` | no second offer |
 
-**GPS ingestion** (HTTP only, 2 s pacing, 20 driver IDs for 1-instance runs)
-
-Horizontally scaled GPS ingestion from 1 to 3 Docker replicas behind Spring Cloud Gateway (round-robin), lifting throughput from **119 to 327 requests/s** (p95 180 ms, 0% errors).
+**GPS ingestion** (HTTP only, 2 s pacing, 20 driver IDs)
 
 | Setup | Threads | Req/s | p50 / p95 / p99 (ms) | Errors |
 |---|---:|---:|---|---|
 | 1 ingestion instance | 100 | 48.62 | 6 / 23 / 89 | 0% |
 | 1 ingestion instance | 250 | 118.75 | 8 / 249 / 600 | 0% |
 | 1 ingestion instance | 500 | 221.33 | 40 / 1,212 / 1,637 | 0% |
-| 3 Docker replicas (behind gateway) | — | 327 | — / 180 / — | 0% |
 
 At 500 threads the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total).
 
-For the 3-replica row, the raw JTL and exact JMeter thread/pacing config are not archived in `benchmarks/`. This measures HTTP ingestion only, not delivery to the WebSocket client.
+Scaling horizontally from **1 to 3 Docker replicas** behind Spring Cloud Gateway (round-robin) lifted throughput from **119 to 327 requests/s** (`p95 180 ms`, `0%` errors). The raw JTL and exact JMeter thread/pacing config for the 3-replica run are not archived in `benchmarks/`. This measures HTTP ingestion only, not delivery to the WebSocket client.
 
 ## Not done / limitations
 
