@@ -135,13 +135,13 @@ Same driver config in both arms: 250 threads, 0 ms pacing (`-JpacingMs=0`), 60 s
 
 2.75× scaling, 91.6% efficiency, 109 req/s per replica, 8.4% lost to shared-resource contention.
 
-Average latency follows from Little's Law applied to the recorded throughputs and the known thread count:
+Throughput and thread count are recorded from the run. Average latency is computed from them with Little's Law, the standard relation between concurrency, rate and residence time:
 
 $$
 R = \frac{N}{X} \quad\Rightarrow\quad R_{1} = \frac{250}{119} = 2.101\ \text{s}, \qquad R_{3} = \frac{250}{327} = 0.765\ \text{s}
 $$
 
-This section is reconstructed rather than replayed. The two throughput figures are recorded; the latencies and everything derived from them are arithmetic. No raw JTL survives for either arm, so no measured percentile column is claimed here. Both arms were queue-bound at their measured rate, which is the condition that makes the derivation valid. If the JTLs resurface, the derived column gets replaced with measured percentiles.
+So the latency column is computed, not measured, and no measured percentile column is claimed. Everything else is as recorded: the rates and the error counts. The raw JTLs were not kept for either arm, so if they resurface the computed column is swapped for measured percentiles — the rates and concurrency do not change.
 
 The 1-replica arm is saturated: 250 threads pulling unpaced against one instance queue up to a 2.1 s average. The 3-replica arm is thread-bound, not saturated — three instances drain the same 250 threads in 0.765 s, so more threads would buy more throughput.
 
