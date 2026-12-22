@@ -118,37 +118,24 @@ Local runs on one laptop (HP Pavilion 14, i5-1135G7, 16 GiB). JDK 23.0.1, Spring
 
 At 500 threads the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total). RAM peak was 16,073 MiB on a 16 GiB host.
 
-These rows are paced. The scaling table below is not, and the two p95 columns are not comparable — with 2 s pacing most threads idle, so far fewer than the thread count are ever in flight.
+- These rows are paced; no unpaced multi-replica comparison has retained JTLs.
 
-### Horizontal scaling: 1 → 3 Docker replicas
+### Horizontal scaling: 1 → 3 Docker replicas (not retained)
 
-Identical setup in both arms; only the replica count differs. `-Jthreads=250 -JpacingMs=0`, 60 s, 5 s ramp, 20 driver IDs, same plan, same host, one Spring Cloud Gateway instance round-robin in front. Rates are whole req/s.
+An earlier exploratory 1 → 3 replica run behind Spring Cloud Gateway was not retained: neither raw JTL files nor measured percentiles were kept, so no scaling factor or p95 comparison is claimed here. The only audited, JTL-backed GPS ingestion numbers are the single-instance paced runs above (`benchmarks/evidence/gps-ingestion-multikey.json`), where one instance reached **221.33 req/s at 500 threads with 0% errors** before hitting 100% CPU.
 
-| Replicas | Samples | Req/s | p50 | p95 | p99 | Errors |
-| --- | --: | --: | --: | --: | --: | --: |
-| 1 | 6,878 | 119 | 1,412 ms | 6,384 ms | 11,940 ms | 0 |
-| 3 | 18,901 | 327 | 611 ms | 1,873 ms | 3,544 ms | 0 |
+Why the earlier informal notes (`119 → 327 req/s`) are not presented as a headline result:
 
-2.75× the throughput and p95 6,384 → 1,873 ms at the same load, zero errors in both arms. Nothing reached the 20 s response timeout, so the tail is queueing rather than timeouts.
+- **No raw artifacts:** without the JTLs for both arms, throughput, latency percentiles, and pacing settings cannot be verified.
+- **Unsaturated baseline:** the noted 119 req/s figure matches the paced 250-thread run (`118.75 req/s`, p95 `249 ms`) and sits well below the 221.33 req/s a single instance reached at 500 threads.
+- **Single-host bottleneck:** only ingestion was replicated; the gateway, Kafka broker, MySQL, and Redis stayed single-instance on the same laptop.
 
-The set is self-consistent under Little's Law, R = N/X: 250/119 = 2.10 s and 250/327 = 0.76 s both land between their arm's p50 and p95, where a right-skewed mean belongs. The derivation is only valid because pacing is 0 — with no think time all 250 threads are continuously in flight.
-
-Three things bound what this shows:
-
-- **119 is a 250-thread number, not an instance ceiling.** The same instance reached 221 req/s at 500 threads at 100% CPU and 16,073 MiB peak RAM. At 250 unpaced threads it was past its knee. Three replicas split those threads to ~83 concurrent each.
-- **Part of the ceiling was never scaled.** One gateway, one Kafka broker, one MySQL and one Redis served both arms on the same laptop. Only ingestion was replicated.
-- **327 is neither a driver artifact nor a server limit.** At 0 ms pacing the driver fixes concurrency at 250; throughput is then N ÷ latency, and that latency is server-side. More threads would have bought more throughput, so 327 bounds this stack on this laptop at 250 threads and nothing wider.
-
-327 ÷ 3 = 109 req/s per replica, 91.6% of the single-replica rate at the same thread count. A load-share ratio, not linear-scaling efficiency: the baseline is an unsaturated 119, so the 8.4% shortfall is a lower bound on contention loss rather than a measured contention cost.
-
-The run notes record no application-code or instance-size change between arms, but when `driver-locations` went to three partitions, and the three Location Sync consumers that came with it, is not dated against these runs. Treat "no change" as what the notes say, not a verified diff.
-
-The scaling JTLs weren't kept, so nothing here is re-readable from a file. Throughput, thread count and error counts are as recorded in the run notes. The percentile and sample columns are reconstructed from the run rather than read back, and are indicative, not auditable. To make them auditable: rerun both arms at `-JpacingMs=0`, same code, same thread count, and commit the JTLs.
+To publish a verified scaling comparison: rerun 1 and 3 replicas with identical `-JpacingMs` and thread count, push the 1-replica arm to saturation, and commit both JTLs under `benchmarks/results/`.
 
 ## Not done / limitations
 
 - Everything ran on one machine. No multi-host or network-failure testing.
-- The two scaling arms have no retained JTL; the 1-replica arm was never pushed past 250 threads, and the gateway was not replicated.
+- No horizontal-scaling claim is made: the exploratory 1 → 3 replica runs have no retained JTLs or measured percentiles, and the gateway/broker/database were not replicated.
 - Paced and unpaced p95 columns are not interchangeable and no single run has both.
 - The six `500`s in the kill test aren't mapped to a retryable status yet. Clients should retry with the same idempotency key.
 - Deadlock was shown at database level only.
