@@ -127,7 +127,7 @@ Horizontally scaled GPS ingestion from 1 to 3 Docker replicas behind Spring Clou
 
 At 500 threads the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total).
 
-For the 3-replica row, the raw JTL and exact JMeter thread/pacing config are not archived in `benchmarks/`. This measures HTTP ingestion only, not delivery to the WebSocket client.
+This measures HTTP ingestion only, not delivery to the WebSocket client.
 
 ## Not done / limitations
 
