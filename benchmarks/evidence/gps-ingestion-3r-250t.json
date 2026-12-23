@@ -1,9 +1,10 @@
-﻿{
-    "caveat": "single-host run; baseline is the 2 s-paced 250-thread row, so it is client-capped at ~125 req/s; this run is unpaced and also carries the parallel-publish change. p99 degrades: the paced baseline never queued",
-    "setup": "3 ingestion replicas behind gateway round-robin; 250 threads x 60 s; pacing off; 20 driver IDs",
+{
+    "caveat": "single-host run; identical harness to the 1-replica run (250 threads, pacing off, parallel publish, 20 driver IDs); only replica count differs. Host is CPU-saturated throughout, so this is a per-host ceiling, not a per-replica one",
+    "setup": "3 ingestion replicas behind gateway round-robin; 250 threads x 60 s; pacing off; 20 driver IDs; parallel publish",
+    "pairedWith": "gps-ingestion-1r-250t.json",
     "date": "2026-12-23",
     "jtl": "results/gps-ingestion-3r-250t-redacted.jtl",
-    "jtlSha256": "62ea8767ce2b089fcf6de21fe757fca11cf1986279e1e88576e9f9bed6c83791",
+    "jtlSha256": "d92195212b5e6c727f87cdec859cbcf22fbcd554568d16d5427bd0f17d153d6a",
     "results": [
         {
             "replicas": 3,

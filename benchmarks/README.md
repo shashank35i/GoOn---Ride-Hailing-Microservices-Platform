@@ -18,10 +18,10 @@ The committed JMX plans reference `benchmarks/fixtures/` and contain no real JWT
 `plans/gps-ingestion-multikey.jmx` is also the scaling plan. Replica count comes from the compose scale flag, pacing from `-JpacingMs`, thread count from `-Jthreads`:
 
 ```bash
-# 1 replica, 250 threads, 2 s pacing (the baseline row)
+# 1 replica, 250 threads, pacing off (the baseline row)
 docker compose up -d --scale location-ingestion=1
 jmeter -n -t benchmarks/plans/gps-ingestion-multikey.jmx \
-  -Jthreads=250 -JpacingMs=2000 -l /tmp/gps-1r.jtl
+  -Jthreads=250 -JpacingMs=0 -l /tmp/gps-1r.jtl
 
 # 3 replicas, 250 threads, pacing off
 docker compose up -d --scale location-ingestion=3

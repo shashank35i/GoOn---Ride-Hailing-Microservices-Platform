@@ -9,7 +9,7 @@ All results below are local development measurements. Test plans and sanitized J
 | One driver, two rides | 10 pairs × 2 simultaneous accept requests | 10 HTTP 200, 10 HTTP 409; no pair had both accepts succeed | **PASS** | [JMX](plans/one-driver-two-rides.jmx) · [JTL](results/one-driver-two-rides-redacted.jtl) · [JSON](evidence/one-driver-two-rides.json) · [SQL](sql/verify-results.sql) |
 | Same-key idempotency | 1 run × 200 synchronized requests; same customer, signed quote, and key | 200 HTTP 201; 1 ride and 1 `RIDE_REQUESTED` row. 89.29 req/s; p50/p95/p99 1,784/2,188/2,213 ms. | **PASS for this run** | [JMX](plans/same-key-idempotency.jmx) · [JTL](results/same-key-idempotency-redacted.jtl) · [JSON](evidence/same-key-idempotency.json) · [SQL](sql/verify-results.sql) |
 | GPS ingestion | 20 driver IDs; 100, 250, and 500 threads for 60 seconds each; 2-second pacing | See per-level table; 22,470 HTTP 202 responses total, 0% errors. | **PASS for local test.** CPU hit 100% at peak; not a production-capacity result. | [JMX](plans/gps-ingestion-multikey.jmx) · [JTL](results/gps-ingestion-multikey-redacted.jtl) · [JSON](evidence/gps-ingestion-multikey.json) |
-| GPS ingestion scaling, 1 vs 3 replicas | 250 threads × 60 s; baseline at 2 s pacing, 3-replica run unpaced with parallel publish | 118.75 → 326.99 req/s; p95 249 → 180 ms; p99 600 ms → 17,198 ms; 0% errors in both runs | **PASS for throughput.** Baseline is client-capped and p99 regresses; not a replica-only A/B. | [JMX](plans/gps-ingestion-multikey.jmx) · [JTL](results/gps-ingestion-3r-250t-redacted.jtl) · [JSON](evidence/gps-ingestion-3r-250t.json) |
+| GPS ingestion scaling, 1 vs 3 replicas | 250 threads × 60 s; pacing off and parallel publish on both runs | 219.32 → 326.99 req/s (+49.1%, 1.49×); p95 2,300 → 180 ms; p99 5,500 → 17,198 ms; 0% errors in both runs | **PASS for throughput and p95.** Same harness on both sides; single-laptop CPU saturation causes sublinear gain and p99 regression. | [JMX](plans/gps-ingestion-multikey.jmx) · [1r JTL](results/gps-ingestion-1r-250t-redacted.jtl) · [3r JTL](results/gps-ingestion-3r-250t-redacted.jtl) · [1r JSON](evidence/gps-ingestion-1r-250t.json) · [3r JSON](evidence/gps-ingestion-3r-250t.json) |
 | Outbox crash / restart / replay | 200 create attempts; Ride Service stopped during load and restarted; same-event replay | 194 HTTP 201, 6 HTTP 500 during forced termination. All 194 acknowledged rides had outbox rows and were published; 0 pending after 60 seconds; max 1 offer per ride. Replay kept processed-event and offer counts at 1. | **PARTIAL / FAIL** for all-request success; acknowledged writes and duplicate suppression passed. | [JMX](plans/outbox-crash-restart.jmx) · [JTL](results/outbox-crash-restart-redacted.jtl) · [JSON](evidence/outbox-crash-restart.json) · [SQL](sql/verify-results.sql) |
 | InnoDB deadlock mechanism | Two independent MySQL transactions took opposing row locks | MySQL error 1213 and `LATEST DETECTED DEADLOCK` capture | **PASS as database-level demonstration only.** This did not reproduce an application endpoint deadlock. | [JSON](evidence/deadlock-mechanism.json) · [Session A SQL](sql/deadlock-session-a.sql) · [Session B SQL](sql/deadlock-session-b.sql) |
 
@@ -25,22 +25,21 @@ At 500 threads the recorded CPU average/peak was 88.76% / 100%, RAM peak was 16,
 
 ## Scaling A/B: 1 replica vs 3 replicas
 
-250 threads, 60 s, 20 driver IDs, same laptop, same plan. The baseline is the 250-thread row from the table above, reused as-is. The 3-replica run is unpaced with parallel publishing, so three things differ: replica count, publish mode, and pacing.
+250 threads, 60 s, 20 driver IDs, pacing off, parallel publish, same laptop, same plan — only replica count differs.
 
 | Setup | Replicas | Threads | Samples | RPS | p50 | p95 | p99 | Errors | Artifacts |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Sequential publish, 2 s pacing | 1 | 250 | 6,872 | 118.75 | 8 ms | 249 ms | 600 ms | 0% | [JTL](results/gps-ingestion-multikey-redacted.jtl) · [JSON](evidence/gps-ingestion-multikey.json) |
+| Parallel publish, pacing off | 1 | 250 | 12,611 | 219.32 | 570 ms | 2,300 ms | 5,500 ms | 0% | [JTL](results/gps-ingestion-1r-250t-redacted.jtl) · [JSON](evidence/gps-ingestion-1r-250t.json) |
 | Parallel publish, pacing off | 3 | 250 | 18,802 | 326.99 | 59 ms | 180 ms | 17,198 ms | 0% | [JTL](results/gps-ingestion-3r-250t-redacted.jtl) · [JSON](evidence/gps-ingestion-3r-250t.json) |
 
-**Result: 2.75× throughput, p95 down 28%, 0% errors in both runs.** The resume rounds `118.75` to 119 and `326.99` to 327. Mean response time was 754 ms against a Little's-law expectation of 250 ÷ 326.99 = 764.5 ms, so the queue math closes.
+**Result: 1.49× throughput (+49.1%), p95 down 92% (2,300 → 180 ms), p50 down 90% (570 → 59 ms), 0% errors in both runs.** Mean response time was 1,140 ms for 1 replica (Little's law: 250 ÷ 219.32 = 1,139.9 ms) and 754 ms for 3 replicas (250 ÷ 326.99 = 764.5 ms).
 
-Read it with three caveats attached:
+Read it with two caveats attached:
 
-- **The baseline is client-capped, not server-limited.** 250 threads at 2 s pacing caps the client at ~125 req/s and the baseline sat on that ceiling (118.75). Part of the 2.75× is the removed client cap rather than added server capacity.
-- **p99 got worse, 600 ms → 17,198 ms.** That is the direct cost of removing pacing: the baseline was throttled to one request per thread every 2 s and never built a queue. Unpaced, 250 concurrent threads against one saturated i5 queue hard. p95 is the better signal here; p99 is not.
-- **Publish mode changed with replica count**, so the delta is not attributable to replicas alone. CPU was at 99.1% average / 100% peak across the three replicas, i.e. one saturated host shared by three JVMs, not three machines.
+- **Single-host CPU saturation caps the scaling ratio.** Both runs sat at ~99% average / 100% peak CPU on one laptop shared across all containers, so 1.49× reflects one saturated host rather than multi-node horizontal scaling.
+- **p99 degraded, 5,500 ms → 17,198 ms.** With three JVMs competing for the same saturated i5 CPU, tail outliers queued longer even though median and p95 latency dropped sharply.
 
-Kafka lag was 2,410 immediately after the run and 0 after 120 s of drain. No 5xx and no retries. To turn this into a replica-only ratio: rerun both at 250 threads with `-JpacingMs=0` and a fixed publish mode, and keep both JTLs.
+Immediate Kafka lag was 1,138 (1 replica) and 2,410 (3 replicas), draining to 0 in both runs. No 5xx and no retries.
 
 ## Kafka lag investigation
 
