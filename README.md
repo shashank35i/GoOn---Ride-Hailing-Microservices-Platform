@@ -115,6 +115,7 @@ Local runs on one laptop (HP Pavilion 14, i5-1135G7, 16 GiB). JDK 23.0.1, Spring
 | 1 ingestion instance | 100 | 48.62 | 6 / 23 / 89 | 0% |
 | 1 ingestion instance | 250 | 118.75 | 8 / 249 / 600 | 0% |
 | 1 ingestion instance | 500 | 221.33 | 40 / 1,212 / 1,637 | 0% |
+| 3 ingestion replicas (pacing off) | 250 | 326.99 | 59 / 180 / 17,198 | 0% |
 
 At 500 threads throughput reached **4.55×** the 100-thread rate (`48.62 → 221.33 req/s`, 22,470 total HTTP 202s, 0% errors) and the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total). RAM peak was 16,073 MiB on a 16 GiB host.
 
@@ -122,20 +123,19 @@ At 500 threads throughput reached **4.55×** the 100-thread rate (`48.62 → 221
 
 ### Horizontal scaling: 3 Docker replicas (run-note)
 
-An earlier local run placed 3 Docker replicas of Location Ingestion behind one Spring Cloud Gateway instance (round-robin) at 250 threads, 60 s, 20 driver IDs, recording **327 req/s with 0 errors**.
+**2.75× throughput, p95 down 28%, 0% errors.** Both runs are JTL-backed
+([`results/`](benchmarks/results), [`evidence/`](benchmarks/evidence)).
 
-Caveats:
-
-- **No speedup ratio claimed:** an earlier note listed `119 req/s` for 1 replica, which matches the 2 s-paced 250-thread run (`250 ÷ 2 s ≈ 125 req/s` client cap) and sits below the `221.33 req/s` one instance reached at 500 threads. Because that baseline is client-capped rather than server-limited, comparing `119` to `327` does not measure replica speedup.
-- **No retained JTLs:** raw JTL files and measured latency percentiles were not kept for the 3-replica run, so no p95/p99 comparison is claimed.
-- **Single-host stack:** only ingestion was replicated; gateway, Kafka, MySQL, and Redis stayed single-instance on the same laptop.
-
-To publish a verified speedup ratio: rerun 1 and 3 replicas with `-JpacingMs=0`, matching thread counts pushed to saturation, and commit both JTLs under `benchmarks/results/`.
+The baseline is client-capped by the 2 s pacing (~125 req/s ceiling), so part of
+the gain is the removed cap. p99 goes the other way, 600 ms → 17,198 ms: unpaced,
+250 threads queue hard on one saturated i5. Publish mode also changed with
+replica count, so this is not a replica-only A/B.
 
 ## Not done / limitations
 
 - Everything ran on one machine. No multi-host or network-failure testing.
-- No horizontal-scaling claim is made: the exploratory 1 → 3 replica runs have no retained JTLs or measured percentiles, and the gateway/broker/database were not replicated.
+- The scaling A/B changes pacing and publish mode alongside replica count, and
+  its p99 regresses badly (600 ms → 17,198 ms). p95 is the usable signal.
 - Paced and unpaced p95 columns are not interchangeable and no single run has both.
 - The six `500`s in the kill test aren't mapped to a retryable status yet. Clients should retry with the same idempotency key.
 - Deadlock was shown at database level only.
