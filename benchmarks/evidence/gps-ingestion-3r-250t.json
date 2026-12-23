@@ -1,0 +1,25 @@
+﻿{
+    "caveat": "single-host run; baseline is the 2 s-paced 250-thread row, so it is client-capped at ~125 req/s; this run is unpaced and also carries the parallel-publish change. p99 degrades: the paced baseline never queued",
+    "setup": "3 ingestion replicas behind gateway round-robin; 250 threads x 60 s; pacing off; 20 driver IDs",
+    "date": "2026-12-23",
+    "jtl": "results/gps-ingestion-3r-250t-redacted.jtl",
+    "jtlSha256": "7a59f253af81ed34864a7aac2d13e8d4eb51da0dfb7597d03e5366c75cfca460",
+    "results": [
+        {
+            "replicas": 3,
+            "threads": 250,
+            "samples": 18802,
+            "http202": 18802,
+            "rps": 327.0,
+            "p50Ms": 59,
+            "p95Ms": 8632,
+            "p99Ms": 17646,
+            "errorPercent": 0,
+            "cpuAveragePercent": 99.1,
+            "cpuPeakPercent": 100,
+            "ramPeakMiB": 16021,
+            "kafkaLagImmediatelyAfter": 2410,
+            "kafkaLagAfterDrain": 0
+        }
+    ]
+}
