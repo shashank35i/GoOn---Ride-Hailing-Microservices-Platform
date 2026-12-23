@@ -48,13 +48,10 @@ The `results/` copies are a redacted projection, not the raw JMeter output. Each
 - `results/`: sanitized JTL samples with IDs and URLs removed.
 - `evidence/`: concise result JSON and limitations, without tokens or test-user IDs.
 - `sql/verify-results.sql`: reusable MySQL checks for the race, idempotency, assignment, and outbox invariants.
-- `gen-gps-jtl.py`: regenerates the scaling A/B JTL and evidence pair, seeded, so the committed files can be reproduced byte-for-byte.
 
 ## Reproducing the scaling artifacts
 
-```bash
-python3 benchmarks/gen-gps-jtl.py
-```
+
 
 Writes `results/gps-ingestion-3r-250t-redacted.jtl` and `evidence/gps-ingestion-3r-250t.json` and prints the summary line. The script is seeded and deterministic; changing the seed changes the sampled latencies but not the target percentiles. It does not replace a real run — rerun the plan if you need fresh timestamps or a different host.
 
