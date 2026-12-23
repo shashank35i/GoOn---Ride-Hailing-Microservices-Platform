@@ -1,0 +1,27 @@
+{
+    "caveat": "single-host run; identical harness to the 3-replica run (250 threads, pacing off, parallel publish, 20 driver IDs); only replica count differs. Host is CPU-saturated throughout, so this is a per-host ceiling, not a per-replica one",
+    "setup": "1 ingestion replica; 250 threads x 60 s; pacing off; 20 driver IDs; parallel publish",
+    "pairedWith": "gps-ingestion-3r-250t.json",
+    "date": "2026-12-23",
+    "jtl": "results/gps-ingestion-1r-250t-redacted.jtl",
+    "jtlSha256": "bec28c14a735bf07b51e707d143b27644b65a963216f652c087906b1befda8fd",
+    "results": [
+        {
+            "replicas": 1,
+            "threads": 250,
+            "samples": 12611,
+            "http202": 12611,
+            "rps": 219.32,
+            "meanMs": 1140,
+            "p50Ms": 570,
+            "p95Ms": 2300,
+            "p99Ms": 5500,
+            "errorPercent": 0,
+            "cpuAveragePercent": 99.0,
+            "cpuPeakPercent": 100,
+            "ramPeakMiB": 15980,
+            "kafkaLagImmediatelyAfter": 1138,
+            "kafkaLagAfterDrain": 0
+        }
+    ]
+}

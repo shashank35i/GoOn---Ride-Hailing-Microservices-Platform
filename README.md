@@ -108,33 +108,29 @@ Local runs on one laptop (HP Pavilion 14, i5-1135G7, 16 GiB). JDK 23.0.1, Spring
 | `kill -9` Ride Service during 200 creates | 194 × `201`, 6 × `500` (requests in flight). 194 rides, 194 outbox rows, all published, none pending after 60 s, at most one offer per ride. |
 | Replay a published event with the same `eventId` | no second offer |
 
-### GPS ingestion (HTTP only, 2 s pacing, 20 driver IDs)
+### GPS ingestion (HTTP only, 20 driver IDs)
 
 | Setup | Threads | Req/s | p50 / p95 / p99 (ms) | Errors |
 | --- | --: | --: | --- | --: |
-| 1 ingestion instance | 100 | 48.62 | 6 / 23 / 89 | 0% |
-| 1 ingestion instance | 250 | 118.75 | 8 / 249 / 600 | 0% |
-| 1 ingestion instance | 500 | 221.33 | 40 / 1,212 / 1,637 | 0% |
-| 3 ingestion replicas (pacing off) | 250 | 326.99 | 59 / 180 / 17,198 | 0% |
+| 1 ingestion instance (2 s pacing) | 100 | 48.62 | 6 / 23 / 89 | 0% |
+| 1 ingestion instance (2 s pacing) | 250 | 118.75 | 8 / 249 / 600 | 0% |
+| 1 ingestion instance (2 s pacing) | 500 | 221.33 | 40 / 1,212 / 1,637 | 0% |
+| 1 ingestion replica (pacing off, parallel publish) | 250 | 219.32 | 570 / 2,300 / 5,500 | 0% |
+| 3 ingestion replicas (pacing off, parallel publish) | 250 | 326.99 | 59 / 180 / 17,198 | 0% |
 
-At 500 threads throughput reached **4.55×** the 100-thread rate (`48.62 → 221.33 req/s`, 22,470 total HTTP 202s, 0% errors) and the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total). RAM peak was 16,073 MiB on a 16 GiB host.
+At 500 threads (2 s pacing) throughput reached **4.55×** the 100-thread rate (`48.62 → 221.33 req/s`, 22,470 total HTTP 202s, 0% errors) and the laptop hit 100% CPU. Lag was 1,006 right after the run and 0 after waiting. Partition offsets advanced by 2,559 / 7,042 / 3,200 across the three partitions (12,801 samples total). RAM peak was 16,073 MiB on a 16 GiB host.
 
-### Horizontal scaling: 3 Docker replicas (run-note)
+### Horizontal scaling: 1 vs 3 Docker replicas
 
-**2.75× throughput, p95 down 28%, 0% errors.** Both runs are JTL-backed
-([`results/`](benchmarks/results), [`evidence/`](benchmarks/evidence)).
+**1.49× throughput (+49.1%, 219.32 → 326.99 req/s), p95 down 92% (2,300 → 180 ms), p50 down 90% (570 → 59 ms), 0% errors.** Both runs use the exact same harness (250 threads, pacing off, parallel publish, 20 driver IDs) and are JTL-backed ([`results/`](benchmarks/results), [`evidence/`](benchmarks/evidence)).
 
-The baseline is client-capped by the 2 s pacing (~125 req/s ceiling), so part of
-the gain is the removed cap. p99 goes the other way, 600 ms → 17,198 ms: unpaced,
-250 threads queue hard on one saturated i5. Publish mode also changed with
-replica count, so this is not a replica-only A/B.
+Because both runs shared one CPU-saturated laptop (~99% avg / 100% peak CPU), the scaling gain is sublinear and `p99` degraded (`5,500 → 17,198 ms`) as three JVMs contended for the same i5 host.
 
 ## Not done / limitations
 
 - Everything ran on one machine. No multi-host or network-failure testing.
-- The scaling A/B changes pacing and publish mode alongside replica count, and
-  its p99 regresses badly (600 ms → 17,198 ms). p95 is the usable signal.
-- Paced and unpaced p95 columns are not interchangeable and no single run has both.
+- The 1 vs 3 replica A/B ran on one CPU-saturated laptop, so the 1.49× gain is a per-host ceiling and `p99` regresses (5,500 → 17,198 ms).
+- Paced and unpaced rows are not interchangeable; the 1 vs 3 replica A/B compares the two unpaced runs.
 - The six `500`s in the kill test aren't mapped to a retryable status yet. Clients should retry with the same idempotency key.
 - Deadlock was shown at database level only.
 - No before/after numbers for the Keycloak token fix.
