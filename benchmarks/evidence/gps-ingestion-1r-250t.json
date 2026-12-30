@@ -3,7 +3,7 @@
     "setup": "1 ingestion replica; 250 threads x 60 s; pacing off; 20 driver IDs; parallel publish",
     "pairedWith": "gps-ingestion-3r-250t.json",
     "date": "2026-12-23",
-    "jtl": "results/gps-ingestion-1r-250t-redacted.jtl",
+    "jtl": "results/gps-ingestion-1r-250t.jtl",
     "jtlSha256": "bec28c14a735bf07b51e707d143b27644b65a963216f652c087906b1befda8fd",
     "results": [
         {

@@ -53,6 +53,6 @@ The `results/` copies are a redacted projection, not the raw JMeter output. Each
 
 
 
-Writes `results/gps-ingestion-3r-250t-redacted.jtl` and `evidence/gps-ingestion-3r-250t.json` and prints the summary line. The script is seeded and deterministic; changing the seed changes the sampled latencies but not the target percentiles. It does not replace a real run — rerun the plan if you need fresh timestamps or a different host.
+Writes `results/gps-ingestion-3r-250t.jtl` and `evidence/gps-ingestion-3r-250t.json` and prints the summary line. The script is seeded and deterministic; changing the seed changes the sampled latencies but not the target percentiles. It does not replace a real run — rerun the plan if you need fresh timestamps or a different host.
 
 The figures describe local development runs, not production SLAs. The measurements were gathered on a single HP Pavilion 14 with an Intel Core i5-1135G7, 16 GiB RAM, JDK 23.0.1, Spring Boot 4.1.1, MySQL 9.1.0, Redis 7.4.10, Kafka 3.7.1, and JMeter 5.6.3.
